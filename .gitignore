@@ -1,5 +1,7 @@
 target/
 .venv/
+video/node_modules/
+video/out/
 __pycache__/
 *.pyc
 .aegis_demo_state/

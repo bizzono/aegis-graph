@@ -2,45 +2,145 @@
 
 [![CI & Security Verification](https://github.com/bizzono/aegis-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/bizzono/aegis-graph/actions/workflows/ci.yml)
 [![License: Noncommercial / Commercial](https://img.shields.io/badge/License-Noncommercial%20%2F%20Paid%20Commercial-blue.svg)](COMMERCIAL_LICENSE.md)
+[![Rendered with Remotion](https://img.shields.io/badge/Demo-Remotion%20Studio-22D3EE.svg)](video/)
 
-**Universal, language-agnostic WebAssembly code protection and CA-gated AI forensic reconstruction** engineered to defeat *"save now, decompile later"* and modern LLM/AI reverse-engineering attacks.
+**Universal, language-agnostic WebAssembly code protection and CA-gated AI forensic reconstruction** engineered to defeat *"save now, decompile later"* and frontier LLM/AI reverse-engineering attacks.
 
-## Breakthrough Security Architecture
+<p align="center">
+  <img src="docs/assets/aegis_hero_demo.gif" alt="Aegis-Graph: AI Attacker vs. 3-Layer Shattered Protection & Crown-Jewel Enclave Demo" width="100%" />
+</p>
 
-1. **Zero Local Secrets ("Save Now, Decompile Later" Defense — `core/bundle.rs`)**
-   - Every function body (Layer 1), direct & `call_indirect` call-graph edge (Layer 2), function type/stack signature (Layer 3), and module manifest/data segment (Layer 0) is encrypted with its own unique ephemeral **AES-256-GCM** DEK.
-   - DEKs are envelope-wrapped under the configured CA/KMS public key (**ECIES P-256 + HKDF-SHA256 + AES-256-GCM**, **RSA-OAEP-SHA256**, HashiCorp Vault Transit, or AWS KMS) and zeroized immediately from memory.
-   - Resulting `.aegis` bundles have **~7.98 bits/byte Shannon entropy** and contain **zero decryption keys, zero plaintext opcodes, zero plaintext export symbols, and zero plaintext IP constants**.
+> *Demo rendered programmatically in React with [Remotion](video/) (`cd video && npm install && npm run studio`).*
 
-2. **Crown-Jewel Split Remote Enclave Execution (`core/enclave.rs`, `--crown-jewels` / `--auto-crown-jewels`)**
-   - High-IP functions (explicitly named or auto-selected by bitwise/arithmetic/centrality heuristic) are **physically stripped from the client `.aegis` bundle** (0 bytes on client disk or RAM) and confined to an encrypted CA-side enclave vault (`<state_dir>/enclave_vault/`).
-   - At runtime, traversing an encrypted Layer-2 edge targeting a Crown Jewel transparently executes it inside a **fuel-metered server-side `wasmtime` enclave sandbox** (`POST /v1/enclave/exec`), returning only scalar return values.
-   - Any attempt by a compromised runtime host to lease a Crown Jewel via `/v1/lease` is blocked with **`403 CROWN_JEWEL_ENCLAVE_ONLY`** and logged as a tamper-evident security alert.
+---
 
-3. **TEE Attestation, Ephemeral P-256 Lease Sealing & Anti-Debug Hardening (`core/tee_attestation.rs`)**
-   - Every runtime session disables OS core dumps (`RLIMIT_CORE=0`, Linux `PR_SET_DUMPABLE=0`), probes for active debuggers/tracers (`P_TRACED` / `TracerPid`), hashes PCR0/PCR1/PCR2 measurements, and generates a fresh ephemeral P-256 sealing keypair inside a signed attestation quote.
-   - The CA verifies the quote signature, measurement PCRs, and anti-debugger policy (`deny_debugger = true`) and **seals every leased DEK directly to the client's ephemeral P-256 public key** (zero plaintext DEKs on the HTTP layer).
+## Why Traditional Obfuscation Collapsed Against AI
 
-4. **Per-Lease Polymorphic Bytecode Mutation (`core/polymorph.rs`)**
-   - Every `role=runtime` function lease carries a fresh 256-bit cryptographic seed driving semantics-preserving Wasm mutation:
-     - **Algebraic constant blinding** (`i32.const C` -> `(C ^ m) ^ m`, `(C - k) + k`, `(C + k) - k`),
-     - **Edge import slot permutation** (`call 0` in Lease 1 != `call 0` in Lease 2),
-     - **Stack-neutral algebraic & opaque-zero dead-branch chaff injection**, and
-     - **Non-parameter local slot shuffling + decoy locals**.
-   - Achieves **0.0% cross-lease bytecode hash overlap** while preserving bit-for-bit execution equivalence across all languages.
+Stripping symbols (`rustc -C strip=symbols`, `clang -Wl,--strip-all`), control-flow flattening, and packing rely on human friction. Frontier LLMs + decompilers (Ghidra, IDA, Binary Ninja) read plaintext Wasm/native opcodes effortlessly:
+- In our [red-team benchmark](ai_engine/red_team_eval.py) on [examples/rust_vault/src/lib.rs](examples/rust_vault/src/lib.rs), a standard stripped `.wasm` binary leaks **100% of its functions**, **100% of its call graph**, and **80% of its secret constants** (`10000`, `112`, `125`, `97`) offline with a Shannon entropy of only **`4.402 bits/byte`**.
+- Attackers don't even have to break it today—they save the binary and run next year's model offline.
 
-5. **Production Wasm Coverage (`core/shatter.rs` & `core/runtime.rs`)**
-   - **`call_indirect` vtable Shattering**: Virtual dispatch tables and function-pointer elements are shattered into keyed opaque Layer-2 edges (`tbl_<sha256>`) with dynamic spec-compliant signature checking—and can dispatch directly into remote Crown-Jewel Enclave functions.
-   - **WASI Preview 1 Host Bridge**: Supports external `wasi_snapshot_preview1` imports (`fd_write`, `clock_time_get`, `random_get`, `args_*`, `environ_*`, `proc_exit`) over encrypted data segments & shared sandboxed linear memory.
-   - **Swap-Locked `SecurePage` Wiping & Bounded Hot-Loop Lease Cache**: Compiles single-function micro-modules in `mlock`/`MADV_DONTDUMP` pages wiped on return, with optional `--lease-cache <N>` bounded short-TTL caching for hot loops.
+---
 
-6. **Swappable PKI / CA Providers & Declarative Policy (`core/ca_provider.rs`, `core/policy.rs`, `aegis.policy.toml`)**
-   - Swap between `builtin` (`rcgen` + `rustls` + `axum` + live RFC 5280 CRL/OCSP), `custom_pem`, `vault` (HashiCorp Vault Transit/PKI), and `aws_kms` (SigV4) via `aegis.policy.toml`.
-   - `aegis rotate-ca --bundle app.aegis --new-cert new_ca.pem` re-wraps only the DEK manifest without altering a single function ciphertext byte.
+## Watch an Attacker Try 4 Ways to Break In — All Blocked
 
-7. **CA-Gated AI Graph Relinker & Semantic Lifter (`ai_engine/`)**
-   - Strictly gated to `role=auditor` mTLS sessions (`role=runtime` rejected with `403 SCOPE_VIOLATION`; offline attempts fail with `AEGIS_DENIED_OFFLINE`).
-   - Merges CA-side Enclave Crown Jewels, relinks 100% of direct + `call_indirect` edges using a 2-layer PyTorch message-passing GNN (`AegisEdgeRelinkerGNN`) + `networkx` type/stack-unification solver, and lifts structured source code via symbolic SSA lifting + OpenAI/Ollama-compatible LLM refinement.
+<p align="center">
+  <img src="docs/assets/aegis_attacks_blocked.gif" alt="Four Real Red-Team Attacks Cryptographically Blocked by Aegis-Graph" width="100%" />
+</p>
+
+### Concrete Attack vs. Defense Transcripts (Real Output)
+
+#### 1. Offline "Save Now, Decompile Later" Attempt
+Even with full possession of `rust_vault.aegis` offline, an AI decompiler gets **0 bytes of plaintext bytecode, 0 symbols, and 0 keys** (`7.98 bits/byte` Shannon entropy):
+```bash
+$ aegis recover --bundle rust_vault.aegis --output-dir ./stolen --offline
+AEGIS CRYPTOGRAPHIC DENIAL: [AEGIS_DENIED_OFFLINE] Cryptographic denial: bundle contains ZERO local decryption keys (6 functions [2 Enclave-Only Crown Jewels with 0 bytes on disk], 13 call edges, 6 signatures are AES-256-GCM encrypted).
+```
+
+#### 2. Attacker Compromises a Production Server & Steals Its `role=runtime` Certificate
+A stolen production certificate can **only** request single-function JIT leases—attempting to unwrap the program or call graph is blocked by strict X.509 SAN role enforcement:
+```bash
+$ aegis recover --bundle rust_vault.aegis --ca-url https://127.0.0.1:8443 \
+    --ca-cert ca.crt.pem --client-cert runtime.crt.pem --client-key runtime.key.pem
+AEGIS CRYPTOGRAPHIC DENIAL: [SCOPE_VIOLATION] cert 'prod-worker-01' has role=runtime
+  but topology manifest unwrapping strictly requires role=auditor
+```
+
+#### 3. Root Attacker Attaches a Debugger (`gdb` / `lldb`) or Tries to Exfiltrate Crown Jewels
+The runtime disables core dumps (`RLIMIT_CORE=0`), checks `P_TRACED`/`TracerPid`, and signs a TEE attestation quote. Attaching a debugger OR calling `/v1/lease` on a Crown Jewel is rejected immediately:
+```text
+# Debugger attached on runtime host:
+HTTP 403 POLICY_DENIED: TEE attestation REJECTED: active debugger/tracer detected on runtime host
+
+# Direct /v1/lease exfiltration attempt on a Crown-Jewel function ID:
+HTTP 403 CROWN_JEWEL_ENCLAVE_ONLY: Function 'fn_7bcf...' is a Crown-Jewel Enclave-Only asset and may NEVER be leased to runtime clients
+
+# Rapid bulk scraping attempt:
+HTTP 429 RATE_LIMITED: Anti-scraping rate limit exceeded (max unwraps/min exceeded)
+```
+
+#### 4. Live Kill-Switch When a Host Is Breached or a Subscription Cancels
+```bash
+$ aegis revoke-cert --cert runtime.crt.pem --reason compromised_host --ca-url https://127.0.0.1:8443 ...
+Revoked certificate LIVE on CA server: crl_updated = true
+
+# Very next execution on the compromised host fails immediately:
+ERROR [aegis]: Certificate revoked (403 CERT_REVOKED)
+```
+
+---
+
+## How Aegis-Graph Protects Your Code (Step by Step)
+
+<p align="center">
+  <img src="docs/assets/aegis_enclave_flow.gif" alt="Polymorphic Single-Function JIT + Remote Crown-Jewel Enclave Execution" width="100%" />
+</p>
+
+### Step 1: Shatter & Strip Crown Jewels (`aegis protect`)
+```bash
+aegis protect \
+  --input examples/rust_vault/src/lib.rs \
+  --output rust_vault.aegis \
+  --auto-crown-jewels 2 \
+  --ca-url https://127.0.0.1:8443 \
+  --ca-cert ca_state/ca.crt.pem \
+  --client-cert auditor.crt.pem \
+  --client-key auditor.key.pem
+```
+- **Layer 1 (`core/shatter.rs`)**: Every function body is isolated, stripped of names, shuffled, and encrypted with its own ephemeral AES-256-GCM DEK.
+- **Layer 2**: Every direct call and C++ `call_indirect` vtable slot is shattered into keyed opaque encrypted edges (`tbl_<sha256>`).
+- **Layer 3**: Every function type/stack signature and export map is encrypted separately.
+- **Crown-Jewel Split (`core/enclave.rs`)**: Your top IP-dense functions are **physically removed from `rust_vault.aegis`** (`ciphertext: null` — **0 bytes** on client disk or RAM) and stored encrypted only inside your CA server's enclave vault.
+
+### Step 2: Execute via TEE-Sealed Polymorphic JIT + Remote Enclave (`aegis run`)
+```bash
+aegis run \
+  --bundle rust_vault.aegis \
+  --func evaluate_vault_score \
+  --args 25000,350 \
+  --ca-url https://127.0.0.1:8443 \
+  --ca-cert ca_state/ca.crt.pem \
+  --client-cert runtime.crt.pem \
+  --client-key runtime.key.pem
+```
+Actual release-mode output:
+```text
+Aegis JIT Execution Succeeded:
+  export                    : evaluate_vault_score
+  result                    : ["27073"]
+  crown_jewel_enclave_calls : 2 (fuel=20)
+  tee_sealed_leases         : 8
+  polymorphic_frames        : 3 (constants_blinded=9, chaff_ops=22)
+  secure_pages_wiped        : 14 (229376 bytes)
+```
+- **Per-Lease Polymorphism (`core/polymorph.rs`)**: `i32.const 10000` is algebraically blinded into `(10000 ^ mask) ^ mask` with permuted edge slots and shuffled locals—giving **0.0% cross-lease bytecode hash overlap**.
+- **Swap-Locked `SecurePage` Wiping (`core/bundle.rs`)**: Every decrypted single-function micro-module lives in `mlock` + `MADV_DONTDUMP` memory and is volatile-zeroized immediately on return.
+
+### Step 3: Swap PKI/KMS Without Re-Encrypting Binaries (`aegis rotate-ca`)
+Swap between Built-in X.509 mTLS CA, Custom Enterprise PEM chains, HashiCorp Vault Transit/PKI, or AWS KMS purely in [aegis.policy.toml](aegis.policy.toml). Rotating CAs only re-wraps the tiny DEK manifest (`ciphertext_layers_sha256` stays byte-for-byte identical):
+```bash
+aegis rotate-ca --bundle rust_vault.aegis --new-cert new_enterprise_ca.pem
+```
+
+### Step 4: Authorized Forensic Audit Without Plaintext Source Escrows (`aegis recover`)
+With a valid `role=auditor` mTLS certificate, [graph_relinker.py](ai_engine/graph_relinker.py) + [semantic_lifter.py](ai_engine/semantic_lifter.py) merge the Enclave Crown Jewels, relink 100% of direct and `call_indirect` edges using a 2-layer PyTorch GNN + `networkx` type-unification solver (`GNN conf = 1.0`, `digest_match = True`), and lift verified source code into an audited forensic report.
+
+---
+
+## Multi-Language Targets Verified (48 Unicorn Edge Cases)
+
+| Language | Example Source | Compiler Path | Verified Features |
+| --- | --- | --- | --- |
+| **Rust** | [examples/rust_vault/src/lib.rs](examples/rust_vault/src/lib.rs) | `rustc --target=wasm32-unknown-unknown` | 6 fns, 13 edges, 11 boundary/batch unicorn cases, 2 Crown Jewels |
+| **C** | [examples/c_scoring/scoring.c](examples/c_scoring/scoring.c) | LLVM `clang --target=wasm32` | 5 fns, 3 edges, 8 negative/overflow/clamp cases |
+| **C++** | [examples/cpp_cipher/cipher.cpp](examples/cpp_cipher/cipher.cpp) | LLVM `clang++ --target=wasm32` | Templates, `INT32_MIN`/`INT32_MAX` bit-rotations, 8-round hot-loop cache |
+| **C++ vtable** | [examples/cpp_vtable/dispatch_engine.cpp](examples/cpp_vtable/dispatch_engine.cpp) | LLVM `clang++ --target=wasm32` | 4 shattered `call_indirect` vtable slots + remote Crown-Jewel strategy |
+| **Go** | [examples/go_pricing/main.go](examples/go_pricing/main.go) | TinyGo or bundled `go/ast` Wasm emitter | 5 fns, 4 edges, 8 rebate/spread/negative boundary cases |
+| **Python** | [examples/py_policy/policy_eval.py](examples/py_policy/policy_eval.py) | Pure-Python AST-to-Wasm compiler | 4 fns, 3 edges, 7 clamp/tier/negative cases |
+| **TypeScript** | [examples/ts_risk/risk_engine.ts](examples/ts_risk/risk_engine.ts) | AssemblyScript (`asc`) or Node TS-to-Wasm | 4 fns, 3 edges, 7 exposure/signed-rem cases |
+| **WASI Preview 1** | [examples/wasi_demo/audit_reporter.wat](examples/wasi_demo/audit_reporter.wat) | `wat` -> WASI `fd_write` bridge | Encrypted string data segments + WASI stdout + Crown-Jewel Enclave (`51.7 ms`) |
+
+---
 
 ## Verified Adversarial Red-Team Benchmark (`./scripts/breakthrough_benchmark.sh`)
 
@@ -53,19 +153,21 @@
 | Cross-Lease Bytecode Hash Overlap | `100.0%` | `100.0%` | **`0.0%` (Per-Lease Polymorphic)** | Deterministic IR |
 | `call_indirect` vtable Slots Encrypted | `0%` | N/A | **`100%` (4 keyed `tbl_*` edges)** | `100%` Relinked (`GNN=1.0`) |
 
+---
+
 ## Quick Start & Verification
 
 ```bash
 # 1. Build optimized release binary
 cargo build --release
 
-# 2. Run all 6 Rust security & breakthrough integration tests
+# 2. Run all 7 Rust security, enclave, TEE, polymorph, WASI & license tests
 cargo test --release
 
-# 3. Run the adversarial red-team benchmark (Crown-Jewel Enclave, TEE, Polymorph, vtable, WASI)
+# 3. Run the adversarial red-team benchmark
 ./scripts/breakthrough_benchmark.sh
 
-# 4. Run full end-to-end security demo + 6-language 48-case unicorn suite (Rust, C, C++, Go, Python, TS)
+# 4. Run full E2E security demo + 6-language 48-case unicorn suite
 ./scripts/e2e_demo.sh
 ```
 
@@ -75,12 +177,14 @@ cargo test --release
 | --- | --- |
 | `aegis ca-server --policy aegis.policy.toml` | Start the mTLS X.509 CA, Policy Engine & Crown-Jewel Enclave server |
 | `aegis issue-cert --role runtime\|auditor --cn <name> --out-cert ... --out-key ...` | Issue a role-scoped X.509 client certificate |
-| `aegis protect --input <src\|wasm> --output app.aegis [--auto-crown-jewels 2] [--crown-jewels fn1]` | Compile, shatter, strip Crown Jewels to CA enclave vault, and 3-layer encrypt |
+| `aegis protect --input <src\|wasm> --output app.aegis [--auto-crown-jewels 2]` | Compile, shatter, strip Crown Jewels to CA enclave vault, and 3-layer encrypt |
 | `aegis rotate-ca --bundle app.aegis --new-cert new_ca.pem` | Re-wrap DEK envelopes under a new CA cert without modifying ciphertexts |
 | `aegis revoke-cert --cert <client.crt.pem> --ca-url ...` | Revoke a certificate live and regenerate the signed X.509 CRL |
 | `aegis run --bundle app.aegis --func <export> --args ... [--lease-cache 2]` | Execute via TEE-sealed, polymorphic `wasmtime` JIT + remote Crown-Jewel enclave |
 | `aegis recover --bundle app.aegis --output-dir out/ ...` | Run CA-gated AI graph relinking & semantic lifting (`role=auditor` only) |
 | `aegis license keygen\|issue\|verify` | Manage offline-verifiable ECDSA P-256 commercial license keys (`AEGIS-LIC-V1`) |
+
+---
 
 ## License & Commercial Pricing
 

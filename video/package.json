@@ -1,0 +1,21 @@
+{
+  "name": "aegis-graph-video",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render:full": "remotion render src/index.ts AegisAttackDefense out/aegis_hero_demo.mp4 --codec=h264",
+    "render:attacks": "remotion render src/index.ts AegisAttacksBlocked out/aegis_attacks_blocked.mp4 --codec=h264",
+    "render:enclave": "remotion render src/index.ts AegisEnclaveFlow out/aegis_enclave_flow.mp4 --codec=h264"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "typescript": "^5.6.3"
+  }
+}
