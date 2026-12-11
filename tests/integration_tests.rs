@@ -699,18 +699,19 @@ async fn test_tee_sealing_debugger_rejection_and_polymorphic_divergence() {
     assert_ne!(p1.mutated_body_sha256, p1.original_body_sha256);
     assert_eq!(p1.constants_blinded, 1);
 
-    // 4. Active debugger detection inside TEE quote immediately rejected!
-    std::env::set_var("AEGIS_SIMULATE_DEBUGGER", "1");
+    // 4. Active debugger detection inside TEE quote immediately rejected (thread-safe per-session flag)!
     let dbg_err = run_protected_bundle_with_options(
         &bundle_path,
         "evaluate",
         &["12000".into(), "25".into()],
         mtls,
-        RuntimeExecOptions::default(),
+        RuntimeExecOptions {
+            simulate_debugger: true,
+            ..Default::default()
+        },
     )
     .await
     .expect_err("CA policy must reject runtime host when debugger is detected");
-    std::env::remove_var("AEGIS_SIMULATE_DEBUGGER");
     assert!(
         dbg_err.to_string().contains("debugger"),
         "Unexpected error: {}",

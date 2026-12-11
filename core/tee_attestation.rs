@@ -110,7 +110,14 @@ impl EphemeralTeeSession {
     /// Applies OS anti-dump hardening (`RLIMIT_CORE=0`, `PR_SET_DUMPABLE=0`), checks for active
     /// debuggers, and generates a fresh ephemeral P-256 sealing keypair.
     pub fn initialize() -> AegisResult<Self> {
-        let hardening = apply_process_hardening();
+        Self::initialize_with_debugger_sim(false)
+    }
+
+    pub fn initialize_with_debugger_sim(force_debugger_detected: bool) -> AegisResult<Self> {
+        let mut hardening = apply_process_hardening();
+        if force_debugger_detected {
+            hardening.debugger_detected = true;
+        }
 
         let seal_sk = p256::SecretKey::random(&mut OsRng);
         let seal_pk = seal_sk.public_key();

@@ -49,6 +49,8 @@ pub struct RuntimeExecOptions {
     pub enable_polymorphism: bool,
     /// Attach signed TEE attestation quote & enforce ephemeral P-256 lease sealing.
     pub enable_tee_sealing: bool,
+    /// Test-only thread-safe flag to simulate an attached debugger without mutating process env vars.
+    pub simulate_debugger: bool,
 }
 
 impl Default for RuntimeExecOptions {
@@ -57,6 +59,7 @@ impl Default for RuntimeExecOptions {
             max_cached_frames: 0,
             enable_polymorphism: true,
             enable_tee_sealing: true,
+            simulate_debugger: false,
         }
     }
 }
@@ -1214,7 +1217,8 @@ pub async fn run_protected_bundle_with_options(
         let t_start = std::time::Instant::now();
         let (pages_before, bytes_before) = secure_memory_wipe_stats();
 
-        let tee_session = EphemeralTeeSession::initialize()?;
+        let tee_session =
+            EphemeralTeeSession::initialize_with_debugger_sim(exec_opts.simulate_debugger)?;
         let engine = WasmEngine::default();
         let init_ctx = Arc::new(SharedJitContext {
             bundle,
@@ -1254,7 +1258,9 @@ pub async fn run_protected_bundle_with_options(
             bundle: init_ctx.bundle.clone(),
             bundle_sha256: init_ctx.bundle_sha256.clone(),
             ca_client: CaLeaseClient::new(&mtls_cfg)?,
-            tee_session: EphemeralTeeSession::initialize()?,
+            tee_session: EphemeralTeeSession::initialize_with_debugger_sim(
+                exec_opts.simulate_debugger,
+            )?,
             exec_opts: exec_opts.clone(),
             tokio_handle: init_ctx.tokio_handle.clone(),
             engine: engine.clone(),

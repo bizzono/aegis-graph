@@ -708,6 +708,7 @@ async fn run(cli: Cli) -> AegisResult<()> {
                     max_cached_frames: lease_cache,
                     enable_polymorphism: !no_polymorph,
                     enable_tee_sealing: !no_tee_seal,
+                    simulate_debugger: false,
                 },
             )
             .await?;
