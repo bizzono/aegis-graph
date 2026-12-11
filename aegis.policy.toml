@@ -1,0 +1,100 @@
+# =============================================================================
+# Aegis-Graph Declarative CA & Runtime Policy Configuration
+# =============================================================================
+# Swap PKI/CA backends purely by editing [ca_provider] without changing code
+# or re-encrypting protected Wasm function bodies (only DEK envelopes re-wrap).
+
+[server]
+bind_addr = "127.0.0.1:8443"
+state_dir = "./ca_state"
+audit_log_path = "./ca_state/audit.jsonl"
+crl_path = "./ca_state/ca.crl.pem"
+revoked_db_path = "./ca_state/revoked.json"
+require_mtls = true
+
+# Swappable CA / KMS backend:
+#   backend = "builtin"     -> Built-in X.509 Root CA (rcgen + P-256 ECIES / RSA-OAEP + live CRL/OCSP)
+#   backend = "custom_pem"  -> External Root/Intermediate PEM certificate chain
+#   backend = "vault"       -> HashiCorp Vault Transit (envelope wrap) + PKI (cert issuance/CRL)
+#   backend = "aws_kms"     -> AWS KMS (Encrypt/Decrypt/ReEncrypt/GetPublicKey via SigV4)
+[ca_provider]
+backend = "builtin"
+ca_common_name = "Aegis-Graph Root CA"
+ca_organization = "Aegis Security Systems"
+ca_cert_path = "./ca_state/ca.crt.pem"
+ca_key_path = "./ca_state/ca.key.pem"
+server_cert_path = "./ca_state/server.crt.pem"
+server_key_path = "./ca_state/server.key.pem"
+
+# Optional Custom PEM chain settings (used when backend = "custom_pem")
+# root_cert_path = "./certs/enterprise_root.pem"
+# intermediate_cert_path = "./certs/enterprise_intermediate.pem"
+# signing_key_path = "./certs/enterprise_intermediate.key.pem"
+
+# Optional HashiCorp Vault settings (used when backend = "vault")
+# vault_addr = "https://127.0.0.1:8200"
+# vault_token_env = "VAULT_TOKEN"
+# vault_transit_mount = "transit"
+# vault_transit_key = "aegis-master-kek"
+# vault_pki_mount = "pki"
+# vault_pki_role = "aegis-workload"
+
+# Optional AWS KMS settings (used when backend = "aws_kms")
+# aws_region = "us-east-1"
+# aws_kms_key_id = "arn:aws:kms:us-east-1:123456789012:key/00000000-0000-0000-0000-000000000000"
+# aws_kms_endpoint = "https://kms.us-east-1.amazonaws.com"
+
+[policy]
+# Enforce strict X.509 client certificate validity + live CRL/OCSP check on every request
+enforce_revocation_check = true
+# Enforce strict scope separation:
+#   role=runtime -> ONLY single-function / single-edge ephemeral JIT leases (/v1/lease)
+#   role=auditor -> ONLY full topology unwrapping (/v1/audit/unwrap-topology) + rotation/revocation
+strict_scope_separation = true
+
+# Short-lived JIT execution lease duration in seconds
+lease_ttl_seconds = 15
+
+# Anti-scraping rate limits (per client certificate serial)
+max_unwraps_per_minute = 120
+max_unwraps_per_session = 500
+max_attestation_clock_skew_seconds = 300
+
+# Optional expiration window for bundle execution (RFC3339 UTC).
+# Requests outside [valid_from, valid_until] are denied.
+valid_from = "2024-01-01T00:00:00Z"
+valid_until = "2030-12-31T23:59:59Z"
+
+# Environment attestation controls:
+# Empty list means any valid bundle hash (still verified against bundle manifest integrity);
+# populate with SHA-256 hex digests to pin specific approved binaries.
+allowed_binary_hashes = []
+
+# Host fingerprint allowlist (SHA-256 of host attestation vector, or ["*"] for any verified mTLS host)
+allowed_host_fingerprints = ["*"]
+
+# Roles allowed to invoke CA rotation (/v1/rewrap) and live certificate revocation (/v1/revoke)
+rotation_allowed_roles = ["auditor", "admin"]
+revocation_allowed_roles = ["auditor", "admin"]
+
+[enclave]
+# CA-side encrypted vault holding Crown-Jewel Enclave-Only functions (0 bytes shipped to clients)
+vault_dir = "./ca_state/enclave_vault"
+# Strict Wasmtime instruction fuel cap per remote Crown-Jewel invocation (prevents DoS / infinite loops)
+fuel_budget = 2000000
+
+[tee]
+# Set require_tee_attestation = true in production to reject runtime hosts without signed TEE quotes
+require_tee_attestation = false
+# Seal leased DEKs directly to the client TEE's ephemeral P-256 public key (zero plaintext DEKs on HTTP layer)
+require_ephemeral_seal = true
+# Deny key leases immediately if the runtime attestation quote reports an active debugger/tracer
+deny_debugger = true
+# Require OS core dumps disabled (RLIMIT_CORE=0)
+require_core_dumps_disabled = false
+# Allowed TEE measurement digests (or ["*"] for any verified mTLS workload)
+allowed_measurements = ["*"]
+
+[polymorph]
+# Issue a fresh 256-bit cryptographic seed on every function lease so every leased bytecode frame is unique
+enable_per_lease_polymorphism = true

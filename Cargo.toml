@@ -1,0 +1,73 @@
+[package]
+name = "aegis-graph"
+version = "0.1.0"
+edition = "2021"
+authors = ["bizzono <bizzono2@gmail.com>"]
+description = "Universal, language-agnostic code protection and CA-gated AI forensic reconstruction defeating save-now-decompile-later attacks"
+license-file = "LICENSE"
+readme = "README.md"
+repository = "https://github.com/bizzono/aegis-graph"
+
+[lib]
+name = "aegis_graph"
+path = "core/lib.rs"
+
+[[bin]]
+name = "aegis"
+path = "cli/main.rs"
+
+[dependencies]
+# Async runtime & web server
+tokio = { version = "1", features = ["full"] }
+axum = { version = "0.7", features = ["json"] }
+hyper = { version = "1", features = ["server", "http1", "http2"] }
+hyper-util = { version = "0.1", features = ["tokio", "server-auto", "service"] }
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+async-trait = "0.1"
+
+# TLS / mTLS / X.509 PKI
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
+rustls-pemfile = "2"
+rcgen = { version = "0.13", features = ["pem", "x509-parser", "crypto", "ring"] }
+x509-parser = "0.16"
+pem = "3"
+time = "0.3"
+
+# Cryptography & memory wiping
+aes-gcm = "0.10"
+p256 = { version = "0.13", features = ["ecdh", "ecdsa", "pkcs8", "pem"] }
+rsa = { version = "0.9", features = ["sha2", "pem"] }
+hkdf = "0.12"
+sha2 = "0.10"
+hmac = "0.12"
+rand = "0.8"
+zeroize = { version = "1.8", features = ["derive"] }
+libc = "0.2"
+
+# HTTP client (mTLS to CA, Vault, AWS KMS)
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls-webpki-roots"] }
+
+# WebAssembly parsing, encoding, WAT & JIT runtime
+wasmparser = "0.219"
+wasm-encoder = "0.219"
+wat = "1.219"
+wasmtime = "26"
+
+# CLI, serialization, config & logging
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+chrono = { version = "0.4", features = ["serde"] }
+hex = "0.4"
+base64 = "0.22"
+uuid = { version = "1", features = ["v4"] }
+thiserror = "2"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+tempfile = "3"

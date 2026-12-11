@@ -1,0 +1,8 @@
+{
+  "name": "aegis-ts-risk-example",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build:wasm": "node compile_wasm.mjs risk_engine.ts risk_engine.wasm"
+  }
+}

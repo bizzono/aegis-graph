@@ -1,0 +1,15 @@
+target/
+.venv/
+__pycache__/
+*.pyc
+.aegis_demo_state/
+ca_state/
+recovered_output/
+*.aegis
+*.enclave.json
+*.pem
+*.key
+*.crl
+*.jsonl
+!examples/**/*.pem
+.DS_Store

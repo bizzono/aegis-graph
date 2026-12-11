@@ -1,0 +1,61 @@
+name: Aegis-Graph CI & Security Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Build, Security Tests, Red-Team Benchmark & 6-Language Unicorn Suite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable & wasm32 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Install LLVM Clang, LLD (wasm-ld), Go, and Node
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Python & AI Engine dependencies (CPU PyTorch)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python packages
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install --index-url https://download.pytorch.org/whl/cpu torch
+          .venv/bin/pip install networkx numpy requests cryptography
+
+      - name: Build release binary
+        run: cargo build --release
+
+      - name: Run Rust integration & security tests
+        run: cargo test --release
+
+      - name: Run adversarial red-team breakthrough benchmark
+        run: |
+          chmod +x scripts/breakthrough_benchmark.sh scripts/e2e_demo.sh scripts/test_all_languages_unicorn.sh
+          ./scripts/breakthrough_benchmark.sh
+
+      - name: Run full E2E security demo & 6-language 48-case unicorn suite
+        run: ./scripts/e2e_demo.sh

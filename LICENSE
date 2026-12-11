@@ -1,0 +1,69 @@
+Aegis-Graph Source-Available Noncommercial / Commercial Dual License
+Copyright (c) 2026 bizzono <bizzono2@gmail.com>. All rights reserved.
+
+=============================================================================
+1. FREE NONCOMMERCIAL LICENSE (Personal, Academic, Research & Evaluation)
+=============================================================================
+
+Permission is hereby granted, free of charge, to any individual or non-profit
+academic/research entity obtaining a copy of this software and associated
+documentation files (the "Software"), to use, copy, modify, study, and run the
+Software strictly for NONCOMMERCIAL PURPOSES ONLY, subject to the following
+conditions:
+
+  (a) Noncommercial Use Only:
+      "Noncommercial Purposes" means personal hobby projects, academic
+      coursework, independent security research, non-profit educational use,
+      or private internal non-production evaluation lasting no more than
+      thirty (30) days.
+
+  (b) No Business or Commercial Use Without a Paid License:
+      You MAY NOT use the Software—directly or indirectly, in whole or in
+      part—for any commercial, business, enterprise, revenue-generating, or
+      for-profit purpose without first obtaining a valid paid Commercial
+      License from the Copyright Holder. Prohibited activities under this
+      free license include, without limitation:
+        - Deploying or running the Software in any business, corporate,
+          commercial, SaaS, cloud, or production environment;
+        - Protecting, distributing, or monetizing commercial binaries,
+          proprietary applications, or client deliverables using the Software;
+        - Providing hosted, managed, consulting, auditing, or forensic
+          reconstruction services based on the Software for compensation;
+        - Embedding or bundling the Software (or derivative works thereof)
+          into any commercial product or paid offering.
+
+  (c) Notice Preservation:
+      The above copyright notice and this complete license text must be
+      retained in all copies, distributions, or substantial portions of
+      the Software.
+
+  (d) No Redistribution for Commercial Exploitation:
+      You may not sublicense, sell, lease, or redistribute the Software or
+      derivative works under a more permissive license that removes these
+      commercial use restrictions.
+
+=============================================================================
+2. PAID COMMERCIAL / BUSINESS LICENSE
+=============================================================================
+
+Any company, business, organization, contractor, or individual wishing to use
+the Software for commercial, business, production, or revenue-generating
+purposes MUST obtain a paid Commercial License from the Copyright Holder.
+
+To inquire about Commercial Licensing, enterprise support, or custom PKI/KMS
+deployment rights, contact:
+
+  Copyright Holder : bizzono
+  Email            : bizzono2@gmail.com
+
+=============================================================================
+3. DISCLAIMER OF WARRANTY & LIMITATION OF LIABILITY
+=============================================================================
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHOR OR COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING
+FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
