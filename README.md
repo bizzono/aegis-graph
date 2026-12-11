@@ -1,5 +1,8 @@
 # Aegis-Graph
 
+[![CI & Security Verification](https://github.com/bizzono/aegis-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/bizzono/aegis-graph/actions/workflows/ci.yml)
+[![License: Noncommercial / Commercial](https://img.shields.io/badge/License-Noncommercial%20%2F%20Paid%20Commercial-blue.svg)](COMMERCIAL_LICENSE.md)
+
 **Universal, language-agnostic WebAssembly code protection and CA-gated AI forensic reconstruction** engineered to defeat *"save now, decompile later"* and modern LLM/AI reverse-engineering attacks.
 
 ## Breakthrough Security Architecture
@@ -77,10 +80,17 @@ cargo test --release
 | `aegis revoke-cert --cert <client.crt.pem> --ca-url ...` | Revoke a certificate live and regenerate the signed X.509 CRL |
 | `aegis run --bundle app.aegis --func <export> --args ... [--lease-cache 2]` | Execute via TEE-sealed, polymorphic `wasmtime` JIT + remote Crown-Jewel enclave |
 | `aegis recover --bundle app.aegis --output-dir out/ ...` | Run CA-gated AI graph relinking & semantic lifting (`role=auditor` only) |
+| `aegis license keygen\|issue\|verify` | Manage offline-verifiable ECDSA P-256 commercial license keys (`AEGIS-LIC-V1`) |
 
-## License & Commercial Use
+## License & Commercial Pricing
 
-Aegis-Graph is released under a **Source-Available Noncommercial / Commercial Dual License** — see [LICENSE](LICENSE).
+Aegis-Graph is released under a **Source-Available Noncommercial / Commercial Dual License** — see [LICENSE](LICENSE) and **[COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md)**.
 
-- **Free for Noncommercial Use**: Individuals, students, and researchers may use, study, and modify Aegis-Graph free of charge for personal, educational, research, and private 30-day non-production evaluation purposes.
-- **Commercial / Business Use Requires a Paid License**: Any business, enterprise, commercial production deployment, SaaS/consulting offering, or revenue-generating use requires a paid Commercial License from the author (`bizzono <bizzono2@gmail.com>`).
+| Tier | Price | Best For |
+| --- | --- | --- |
+| **Noncommercial / Academic / 30-Day Eval** | **$0** | Personal projects, security research, university use, private 30-day evaluation |
+| **Pro / Startup Commercial** | **$499 / mo** *(or $4,990 / yr)* | Commercial startups & production teams (up to 10 runtime hosts / CI pipelines) |
+| **Enterprise Commercial** | **$2,499 / mo** *(or $24,990 / yr)* | Unlimited hosts, Vault/AWS KMS/Enterprise PKI, SLA & custom MSA billing |
+| **OEM / Redistributable** | **Custom** | Embedding Aegis-Graph inside commercial SDKs, anti-cheat, or security products |
+
+- **Ready to license for your business?** Email **[bizzono2@gmail.com](mailto:bizzono2@gmail.com?subject=Aegis-Graph%20Commercial%20License%20Inquiry)** or open a **[Commercial License Inquiry](https://github.com/bizzono/aegis-graph/issues/new?template=commercial_license.md)** to receive your signed offline `AEGIS-LIC-V1` commercial license key.

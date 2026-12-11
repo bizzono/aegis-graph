@@ -934,3 +934,51 @@ async fn test_wasi_preview1_shattered_execution() {
 
     server_handle.abort();
 }
+
+#[test]
+fn test_commercial_license_keygen_issue_verify_and_tamper_reject() {
+    use aegis_graph::license::{
+        generate_vendor_license_keypair, issue_commercial_license, verify_commercial_license,
+        LicenseTier,
+    };
+
+    let (vendor_priv, vendor_pub) = generate_vendor_license_keypair().unwrap();
+    let (token, issued) = issue_commercial_license(
+        &vendor_priv,
+        "Acme Financial Corp".into(),
+        "secops@acme.example".into(),
+        LicenseTier::Enterprise,
+        0,
+        365,
+    )
+    .unwrap();
+
+    // 1. Valid signed token verifies offline cleanly
+    let verified = verify_commercial_license(&token, &vendor_pub).unwrap();
+    assert_eq!(verified.license_id, issued.license_id);
+    assert_eq!(verified.licensee_org, "Acme Financial Corp");
+    assert_eq!(verified.tier, LicenseTier::Enterprise);
+
+    // 2. Tampering with payload bytes MUST fail cryptographic verification!
+    let parts: Vec<&str> = token.split('.').collect();
+    assert_eq!(parts.len(), 3);
+    let mut tampered_payload = parts[1].as_bytes().to_vec();
+    tampered_payload[4] = if tampered_payload[4] == b'A' { b'B' } else { b'A' };
+    let tampered_token = format!(
+        "{}.{}.{}",
+        parts[0],
+        String::from_utf8(tampered_payload).unwrap(),
+        parts[2]
+    );
+    assert!(
+        verify_commercial_license(&tampered_token, &vendor_pub).is_err(),
+        "Tampered license payload must be rejected!"
+    );
+
+    // 3. Verifying against a different vendor public key MUST fail!
+    let (_, other_pub) = generate_vendor_license_keypair().unwrap();
+    assert!(
+        verify_commercial_license(&token, &other_pub).is_err(),
+        "Token signed by wrong vendor key must be rejected!"
+    );
+}

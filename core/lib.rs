@@ -2,6 +2,7 @@ pub mod bundle;
 pub mod ca_provider;
 pub mod ca_server;
 pub mod enclave;
+pub mod license;
 pub mod policy;
 pub mod polymorph;
 pub mod runtime;

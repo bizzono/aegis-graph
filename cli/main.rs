@@ -15,6 +15,10 @@ use aegis_graph::ca_server::{
     run_ca_server, EnclaveRegisterResponse, RevokeRequest, RevokeResponse, RewrapRequest,
     RewrapResponse, WrappedDekItem,
 };
+use aegis_graph::license::{
+    generate_vendor_license_keypair, issue_commercial_license, log_active_license_notice,
+    verify_commercial_license, LicenseTier,
+};
 use aegis_graph::policy::AegisPolicyFile;
 use aegis_graph::runtime::{
     run_protected_bundle_with_options, RuntimeExecOptions, RuntimeMtlsConfig,
@@ -224,6 +228,47 @@ enum Commands {
         #[arg(long, default_value_t = false)]
         offline: bool,
     },
+
+    /// Manage offline-verifiable ECDSA P-256 commercial licenses (keygen | issue | verify)
+    License {
+        #[command(subcommand)]
+        action: LicenseAction,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+enum LicenseAction {
+    /// Generate a vendor ECDSA P-256 master keypair for signing commercial licenses
+    Keygen {
+        #[arg(long)]
+        out_priv: PathBuf,
+        #[arg(long)]
+        out_pub: PathBuf,
+    },
+    /// Issue a signed offline-verifiable commercial license token for a paying customer
+    Issue {
+        #[arg(long)]
+        signing_key: PathBuf,
+        #[arg(long)]
+        org: String,
+        #[arg(long)]
+        email: String,
+        /// pro | enterprise | oem
+        #[arg(long, default_value = "enterprise")]
+        tier: String,
+        /// Max runtime hosts (0 = unlimited)
+        #[arg(long, default_value_t = 0)]
+        max_hosts: u32,
+        #[arg(long, default_value_t = 365)]
+        days: u32,
+    },
+    /// Verify a signed AEGIS-LIC-V1 commercial license token offline
+    Verify {
+        #[arg(long)]
+        token: String,
+        #[arg(long)]
+        pub_key: PathBuf,
+    },
 }
 
 fn build_mtls_reqwest_client(
@@ -278,6 +323,7 @@ async fn main() {
 async fn run(cli: Cli) -> AegisResult<()> {
     match cli.command {
         Commands::CaServer { policy, bind } => {
+            log_active_license_notice();
             let policy_file = AegisPolicyFile::load(&policy)?;
             let ca_provider = build_ca_provider(
                 &policy_file.ca_provider,
@@ -766,5 +812,57 @@ async fn run(cli: Cli) -> AegisResult<()> {
             );
             Ok(())
         }
+
+        Commands::License { action } => match action {
+            LicenseAction::Keygen { out_priv, out_pub } => {
+                let (priv_pem, pub_pem) = generate_vendor_license_keypair()?;
+                for p in [&out_priv, &out_pub] {
+                    if let Some(parent) = p.parent() {
+                        if !parent.as_os_str().is_empty() {
+                            std::fs::create_dir_all(parent)?;
+                        }
+                    }
+                }
+                std::fs::write(&out_priv, priv_pem)?;
+                std::fs::write(&out_pub, pub_pem)?;
+                println!("Generated Aegis-Graph Vendor License Signing Keypair:");
+                println!("  private_key (KEEP SECRET) : {}", out_priv.display());
+                println!("  public_key (distribute)   : {}", out_pub.display());
+                Ok(())
+            }
+            LicenseAction::Issue {
+                signing_key,
+                org,
+                email,
+                tier,
+                max_hosts,
+                days,
+            } => {
+                let parsed_tier = LicenseTier::parse(&tier)?;
+                let priv_pem = std::fs::read_to_string(&signing_key)?;
+                let (token, claims) =
+                    issue_commercial_license(&priv_pem, org, email, parsed_tier, max_hosts, days)?;
+                println!("Issued Signed Aegis-Graph Commercial License:");
+                println!("  license_id  : {}", claims.license_id);
+                println!("  licensee    : {} <{}>", claims.licensee_org, claims.licensee_email);
+                println!("  tier        : {}", claims.tier.as_str());
+                println!("  max_hosts   : {}", if claims.max_runtime_hosts == 0 { "unlimited".to_string() } else { claims.max_runtime_hosts.to_string() });
+                println!("  expires_at  : {}", claims.expires_at);
+                println!("  token       : {}", token);
+                Ok(())
+            }
+            LicenseAction::Verify { token, pub_key } => {
+                let pub_pem = std::fs::read_to_string(&pub_key)?;
+                let claims = verify_commercial_license(&token, &pub_pem)?;
+                println!("Commercial License VERIFIED:");
+                println!("  license_id  : {}", claims.license_id);
+                println!("  licensee    : {} <{}>", claims.licensee_org, claims.licensee_email);
+                println!("  tier        : {}", claims.tier.as_str());
+                println!("  max_hosts   : {}", if claims.max_runtime_hosts == 0 { "unlimited".to_string() } else { claims.max_runtime_hosts.to_string() });
+                println!("  expires_at  : {}", claims.expires_at);
+                println!("  features    : {:?}", claims.features);
+                Ok(())
+            }
+        },
     }
 }
