@@ -2,6 +2,7 @@ target/
 .venv/
 video/node_modules/
 video/out/
+video/package-lock.json
 __pycache__/
 *.pyc
 .aegis_demo_state/

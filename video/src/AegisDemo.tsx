@@ -1,21 +1,20 @@
 import React from "react";
 import { AbsoluteFill, interpolate, Sequence, useCurrentFrame } from "remotion";
 import { COLORS } from "./theme";
-import { SceneThreat } from "./scenes/SceneThreat";
-import { SceneShatter } from "./scenes/SceneShatter";
-import { SceneAttacksBlocked } from "./scenes/SceneAttacksBlocked";
-import { SceneEnclaveFlow } from "./scenes/SceneEnclaveFlow";
-import { SceneAuditorSummary } from "./scenes/SceneAuditorSummary";
+import { SceneDecompileBefore } from "./scenes/SceneDecompileBefore";
+import { SceneAttachAegis } from "./scenes/SceneAttachAegis";
+import { SceneGhidraBlocked } from "./scenes/SceneGhidraBlocked";
+import { SceneLiveRunSummary } from "./scenes/SceneLiveRunSummary";
 
-const TOTAL_FRAMES = 600; // 20 seconds @ 30fps
+const TOTAL_FRAMES = 690; // 23 seconds @ 30fps
 
 const FadeWrapper: React.FC<{ durationInFrames: number; children: React.ReactNode }> = ({
   durationInFrames,
   children,
 }) => {
   const f = useCurrentFrame();
-  const fadeIn = interpolate(f, [0, 10], [0, 1], { extrapolateRight: "clamp" });
-  const fadeOut = interpolate(f, [durationInFrames - 10, durationInFrames], [1, 0], {
+  const fadeIn = interpolate(f, [0, 8], [0, 1], { extrapolateRight: "clamp" });
+  const fadeOut = interpolate(f, [durationInFrames - 8, durationInFrames], [1, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -30,33 +29,27 @@ export const AegisAttackDefense: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ backgroundColor: COLORS.bg }}>
-      <Sequence from={0} durationInFrames={125}>
-        <FadeWrapper durationInFrames={125}>
-          <SceneThreat />
+      <Sequence from={0} durationInFrames={195}>
+        <FadeWrapper durationInFrames={195}>
+          <SceneDecompileBefore />
         </FadeWrapper>
       </Sequence>
 
-      <Sequence from={120} durationInFrames={125}>
-        <FadeWrapper durationInFrames={125}>
-          <SceneShatter />
+      <Sequence from={189} durationInFrames={155}>
+        <FadeWrapper durationInFrames={155}>
+          <SceneAttachAegis />
         </FadeWrapper>
       </Sequence>
 
-      <Sequence from={240} durationInFrames={150}>
-        <FadeWrapper durationInFrames={150}>
-          <SceneAttacksBlocked />
+      <Sequence from={338} durationInFrames={210}>
+        <FadeWrapper durationInFrames={210}>
+          <SceneGhidraBlocked />
         </FadeWrapper>
       </Sequence>
 
-      <Sequence from={385} durationInFrames={140}>
-        <FadeWrapper durationInFrames={140}>
-          <SceneEnclaveFlow />
-        </FadeWrapper>
-      </Sequence>
-
-      <Sequence from={520} durationInFrames={80}>
-        <FadeWrapper durationInFrames={80}>
-          <SceneAuditorSummary />
+      <Sequence from={542} durationInFrames={148}>
+        <FadeWrapper durationInFrames={148}>
+          <SceneLiveRunSummary />
         </FadeWrapper>
       </Sequence>
 
@@ -76,7 +69,7 @@ export const AegisAttackDefense: React.FC = () => {
           style={{
             width: `${progressPct}%`,
             height: "100%",
-            background: `linear-gradient(90deg, ${COLORS.red}, ${COLORS.amber}, ${COLORS.cyan}, ${COLORS.emerald})`,
+            background: `linear-gradient(90deg, ${COLORS.red}, ${COLORS.cyan}, ${COLORS.emerald}, ${COLORS.violet})`,
           }}
         />
       </div>
